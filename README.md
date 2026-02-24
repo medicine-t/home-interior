@@ -1,73 +1,54 @@
-# React + TypeScript + Vite
+# House Interior Planner
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+間取り図をもとに、家具の配置と部屋のサイズ感を視覚的に検討できる静的 Web アプリです。  
+「この家具は入るか」「通路は確保できるか」を、ドラッグ操作と実寸入力で素早く確認できます。
 
-Currently, two official plugins are available:
+## アプリ概要
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- 間取り図画像（PNG/JPG/GIF）をアップロード
+- 画像上の 2 点と実寸を使って縮尺を設定
+- 矩形・円形の家具をサイズ指定で追加
+- 家具をドラッグして配置を調整
+- 長さ計測ツールで任意の距離を確認
+- 画像とレイアウト状態をローカル保存
 
-## React Compiler
+## 主な使い方
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. サイドバーから間取り図画像をアップロード
+2. キャンバス右上の「縮尺を設定」で 2 点を選択し、実際の長さを入力
+3. サイドバーで家具タイプ・サイズ・ラベルを設定して追加
+4. キャンバス上で家具を移動してレイアウトを調整
+5. 必要に応じて保存・エクスポート
 
-## Expanding the ESLint configuration
+## スマホ対応
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- モバイルではサイドバーを開閉可能
+- 小さい画面では主要ツールをアイコン表示
+- 画面サイズ変更時もキャンバス表示を自動追従
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## 技術スタック
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Zustand
+- Konva / react-konva
+- Vitest + Testing Library
+- ESLint
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 開発コマンド
+
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run lint
+npm run test -- --run
 ```
+
+## デプロイ
+
+Cloudflare Pages へのデプロイを想定しています。
