@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Stage, Layer, Image as KonvaImage, Line, Circle, Label, Tag, Text, Group } from 'react-konva';
 import useImage from 'use-image';
+import type { KonvaEventObject } from 'konva/lib/Node';
+import type { Stage as KonvaStage } from 'konva/lib/Stage';
+import type { Image as KonvaImageNode } from 'konva/lib/shapes/Image';
 import { useStore } from '../store/useStore';
 import { FurnitureNode } from './FurnitureNode';
 
@@ -34,18 +37,26 @@ export function Canvas() {
   const [currentMousePos, setCurrentMousePos] = useState<{x: number, y: number} | null>(null);
 
   useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+
     const updateDimensions = () => {
-      if (containerRef.current) {
+      if (element) {
         setDimensions({
-          width: containerRef.current.offsetWidth,
-          height: containerRef.current.offsetHeight,
+          width: element.offsetWidth,
+          height: element.offsetHeight,
         });
       }
     };
 
     updateDimensions();
+    const observer = new ResizeObserver(updateDimensions);
+    observer.observe(element);
     window.addEventListener('resize', updateDimensions);
-    return () => window.removeEventListener('resize', updateDimensions);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateDimensions);
+    };
   }, []);
 
   const fitImageToScreen = () => {
@@ -69,12 +80,30 @@ export function Canvas() {
   const lastFittedImageSrc = useRef<string | null>(null);
 
   useEffect(() => {
+    let rafId: number | null = null;
     if (image && dimensions.width > 0 && dimensions.height > 0) {
       if (lastFittedImageSrc.current !== image.src) {
-        fitImageToScreen();
+        const padding = 40;
+        const scaleX = (dimensions.width - padding * 2) / image.width;
+        const scaleY = (dimensions.height - padding * 2) / image.height;
+        const fitScale = Math.min(scaleX, scaleY, 1);
+
+        rafId = window.requestAnimationFrame(() => {
+          setStageScale(fitScale);
+          setStagePos({
+            x: (dimensions.width - image.width * fitScale) / 2,
+            y: (dimensions.height - image.height * fitScale) / 2,
+          });
+        });
         lastFittedImageSrc.current = image.src;
       }
     }
+
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, [image, dimensions.width, dimensions.height]);
 
   useEffect(() => {
@@ -88,10 +117,6 @@ export function Canvas() {
 
       // Adjust for the furniture's own width/height so it's truly centered
       // Note: furnitureData.width/height are in mm, we need to convert to px using the store's scale
-      const storeScale = useStore.getState().scale || 1;
-      const widthPx = furnitureData.width * storeScale;
-      const heightPx = furnitureData.height * storeScale;
-
       useStore.getState().addFurniture({
         ...furnitureData,
         x: centerX,
@@ -124,8 +149,8 @@ export function Canvas() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isMeasuring, isSettingScale, setScaleSetting]);
 
-  const stageRef = useRef<any>(null);
-  const imageRef = useRef<any>(null);
+  const stageRef = useRef<KonvaStage | null>(null);
+  const imageRef = useRef<KonvaImageNode | null>(null);
 
   useEffect(() => {
     const handleExport = () => {
@@ -136,6 +161,7 @@ export function Canvas() {
         // Wait for the next tick to ensure deselection is rendered
         setTimeout(() => {
           const stage = stageRef.current;
+          if (!stage) return;
           const oldScale = stage.scaleX();
           const oldPos = stage.position();
 
@@ -180,12 +206,14 @@ export function Canvas() {
     return () => window.removeEventListener('export-canvas', handleExport);
   }, [setSelectedFurnitureId, image]);
 
-  const handleWheel = (e: any) => {
+  const handleWheel = (e: KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault();
     const scaleBy = 1.1;
     const stage = e.target.getStage();
+    if (!stage) return;
     const oldScale = stage.scaleX();
     const pointer = stage.getPointerPosition();
+    if (!pointer) return;
 
     const mousePointTo = {
       x: (pointer.x - stage.x()) / oldScale,
@@ -200,18 +228,20 @@ export function Canvas() {
     });
   };
 
-  const checkDeselect = (e: any) => {
+  const checkDeselect = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
     const clickedOnEmpty = e.target === e.target.getStage() || e.target.name() === 'backgroundImage';
     if (clickedOnEmpty) {
       setSelectedFurnitureId(null);
     }
   };
 
-  const handleStageClick = (e: any) => {
+  const handleStageClick = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
     if (!isSettingScale && !isMeasuring) return;
     
     const stage = e.target.getStage();
+    if (!stage) return;
     const pointer = stage.getPointerPosition();
+    if (!pointer) return;
     const scale = stage.scaleX();
     
     const x = (pointer.x - stage.x()) / scale;
@@ -237,10 +267,12 @@ export function Canvas() {
     }
   };
 
-  const handleMouseMove = (e: any) => {
+  const handleMouseMove = (e: KonvaEventObject<MouseEvent>) => {
     if (isMeasuring && measureP1 && !measureP2) {
       const stage = e.target.getStage();
+      if (!stage) return;
       const pointer = stage.getPointerPosition();
+      if (!pointer) return;
       const scale = stage.scaleX();
       setCurrentMousePos({
         x: (pointer.x - stage.x()) / scale,
@@ -250,9 +282,10 @@ export function Canvas() {
   };
 
   return (
-    <main className="flex-1 bg-gray-100 p-8 overflow-hidden relative flex flex-col">
-      <div className="absolute top-4 right-4 bg-white p-2 rounded-md shadow-sm border border-gray-200 flex space-x-2 z-10">
+    <main className="flex-1 bg-gray-100 p-2 sm:p-4 lg:p-8 overflow-hidden relative flex flex-col">
+      <div className="absolute top-2 right-2 sm:top-4 sm:right-4 bg-white p-2 rounded-md shadow-sm border border-gray-200 flex space-x-1 sm:space-x-2 z-10">
         <button 
+          title={isSettingScale ? '縮尺設定中' : '縮尺を設定'}
           className={`p-1.5 rounded text-sm font-medium ${isSettingScale ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:bg-gray-100'}`}
           onClick={() => {
             setIsSettingScale(!isSettingScale);
@@ -265,9 +298,11 @@ export function Canvas() {
             }
           }}
         >
-          {isSettingScale ? '縮尺設定中...' : '📏 縮尺を設定'}
+          <span className="sm:hidden">📏</span>
+          <span className="hidden sm:inline">{isSettingScale ? '縮尺設定中...' : '📏 縮尺を設定'}</span>
         </button>
         <button 
+          title={isMeasuring ? '計測中' : '長さを測る'}
           className={`p-1.5 rounded text-sm font-medium ${isMeasuring ? 'bg-green-100 text-green-700' : 'text-gray-600 hover:bg-gray-100'}`}
           onClick={() => {
             setIsMeasuring(!isMeasuring);
@@ -280,7 +315,8 @@ export function Canvas() {
             }
           }}
         >
-          {isMeasuring ? '計測中...' : '📐 長さを測る'}
+          <span className="sm:hidden">📐</span>
+          <span className="hidden sm:inline">{isMeasuring ? '計測中...' : '📐 長さを測る'}</span>
         </button>
         <div className="w-px bg-gray-300 mx-1"></div>
         <button className="p-1.5 text-gray-600 hover:bg-gray-100 rounded" title="ズームイン" onClick={() => setStageScale(s => s * 1.2)}>
@@ -520,7 +556,7 @@ export function Canvas() {
               />
               <select 
                 value={scaleUnit}
-                onChange={(e) => setScaleUnit(e.target.value as any)}
+                onChange={(e) => setScaleUnit(e.target.value as 'mm' | 'cm' | 'm')}
                 className="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-2 py-1.5 border"
               >
                 <option value="mm">mm</option>

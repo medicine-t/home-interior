@@ -17,3 +17,4 @@
 - フロントエンド: React, TypeScript, vite, tailwindcss
 - デプロイ先: cloudflare pages
 - テスト駆動でよろしく
+- linterもしっかりしといてね

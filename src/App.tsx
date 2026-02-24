@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useState } from 'react'
 import { Header } from './components/Header'
 import { Sidebar } from './components/Sidebar'
 import { Canvas } from './components/Canvas'
@@ -12,6 +13,19 @@ function App() {
   const updateFurniture = useStore((state) => state.updateFurniture);
   const furnitureList = useStore((state) => state.furnitureList);
   const loadState = useStore((state) => state.loadState);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 1023px)').matches);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => !window.matchMedia('(max-width: 1023px)').matches);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 1023px)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      const mobile = event.matches;
+      setIsMobile(mobile);
+      setIsSidebarOpen(!mobile);
+    };
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
 
   useEffect(() => {
     const savedImage = localStorage.getItem('floorPlanImage');
@@ -57,9 +71,26 @@ function App() {
 
   return (
     <div className="h-screen flex flex-col bg-gray-50 overflow-hidden">
-      <Header />
-      <div className="flex-1 flex overflow-hidden">
-        <Sidebar />
+      <Header
+        isSidebarOpen={isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+      />
+      <div className="flex-1 flex overflow-hidden relative">
+        {isSidebarOpen && (
+          <>
+            {isMobile && (
+              <div
+                className="absolute inset-0 bg-black/30 z-30"
+                onClick={() => setIsSidebarOpen(false)}
+                aria-hidden="true"
+              />
+            )}
+            <Sidebar
+              isMobile={isMobile}
+              onClose={() => setIsSidebarOpen(false)}
+            />
+          </>
+        )}
         <Canvas />
       </div>
     </div>

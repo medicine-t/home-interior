@@ -2,7 +2,12 @@ import { useRef, useState } from 'react';
 import { useStore } from '../store/useStore';
 import type { FurnitureType } from '../store/useStore';
 
-export function Sidebar() {
+type SidebarProps = {
+  isMobile?: boolean;
+  onClose?: () => void;
+};
+
+export function Sidebar({ isMobile = false, onClose }: SidebarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { 
     setBackgroundImage, 
@@ -36,7 +41,22 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="w-80 bg-white border-r border-gray-200 flex flex-col h-full overflow-y-auto">
+    <aside className={`bg-white border-r border-gray-200 flex flex-col h-full overflow-y-auto ${isMobile ? 'absolute left-0 top-0 z-40 w-80 max-w-[85vw] shadow-xl' : 'w-80'}`}>
+      {isMobile && (
+        <div className="p-3 border-b border-gray-200 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-gray-800">メニュー</h2>
+          <button
+            className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded"
+            onClick={onClose}
+            title="サイドバーを閉じる"
+            aria-label="サイドバーを閉じる"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
       <div className="p-4 border-b border-gray-200">
         <h2 className="text-lg font-semibold text-gray-800 mb-4">1. 間取り図の設定</h2>
         <div className="space-y-4">
